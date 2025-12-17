@@ -1,0 +1,216 @@
+{
+  "name": "İş Takipçisi",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1024,
+        -48
+      ],
+      "id": "6c1c7f70-abdd-477a-b304-5aaa7dcac26b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.linkedin.com/jobs/search/?keywords=software%20intern%20OR%20junior%20developer%20OR%20yazilim%20staj&location=Turkey&refresh=true&f_TPR=r604800",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -800,
+        -48
+      ],
+      "id": "ef29a353-352d-43a7-9001-f194bf2656ae",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-preview-09-2025",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-preview-09-2025"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=\"GÖREV: Sen profesyonel bir teknik kafa avcısısın. Aşağıdaki veriden kriterlere uyan EN AZ 5-10 ARASI (eğer varsa) ilanı listelemeni istiyorum.\n\nKRİTERLER: > 1. Sadece mühendislik (Yazılım, Veri, AI, Gömülü) ilanlarını al. 2. LinkedIn üzerinden gelen şirket ilanlarını önceliklendir. 3. Genel haberleri ele ama teknik staj programlarını kaçırma.\n\nFORMAT: 🏢 Şirket: [Şirket Adı] 🚀 İş: [Pozisyon] 🔗 Link: [Link]\n\nHAM VERİ: {{ JSON.stringify($json) }}\""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -48
+      ],
+      "id": "07ddb506-c62a-4740-840c-2a876e15338d",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eEfYZZhJ2SIfHTzy",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "8317239377",
+        "text": "={{ $json.content.parts[0].text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        -48
+      ],
+      "id": "8d00fa56-4bd2-47b6-a345-7b82be8c0b39",
+      "name": "Send a text message",
+      "webhookId": "44a69a75-c4e2-43c0-afc4-a90aede73bbc",
+      "credentials": {
+        "telegramApi": {
+          "id": "3tJhzodNpzEbQuTQ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "ilan_adi",
+              "cssSelector": "h3.base-search-card__title",
+              "returnArray": true
+            },
+            {
+              "key": "sirket",
+              "cssSelector": "h4.base-search-card__subtitle a",
+              "returnArray": true
+            },
+            {
+              "key": "link",
+              "cssSelector": "a.base-card__full-link",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            },
+            {
+              "key": "konum",
+              "cssSelector": "span.job-search-card__location",
+              "returnArray": true
+            },
+            {
+              "key": "tarih",
+              "cssSelector": "time.job-search-card__listdate--new, time.job-search-card__listdate",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        -576,
+        -48
+      ],
+      "id": "68c4096b-b59b-473a-a3f1-9daf14b6c0e4",
+      "name": "HTML"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5b1359aa-a4d9-484f-aa2b-78ada6734c70",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e43c9d4e1473fad97e9895f7ab780acd1e0edfcc9d4dddc31ea3f115ad2398a"
+  },
+  "id": "OFNWfVk9GyRItqGw",
+  "tags": []
+}
